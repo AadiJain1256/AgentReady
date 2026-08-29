@@ -3,21 +3,20 @@ from app.database.catalog_db import get_connection
 
 def search_products(
     query=None,
+    brand=None,
+    category=None,
     max_price=None,
+    min_price=None,
     min_rating=None,
     limit=20,
 ):
     """
     Retrieve relevant products from PostgreSQL.
 
-    Parameters:
-        query: Natural-language product keywords.
-        max_price: Maximum selling price.
-        min_rating: Minimum product rating.
-        limit: Maximum number of results.
+    Structured requirements such as brand, category,
+    price, and rating are applied as deterministic SQL filters.
 
-    Returns:
-        List of product dictionaries.
+    The free-text query is handled using PostgreSQL full-text search.
     """
 
     conn = get_connection()
@@ -26,6 +25,9 @@ def search_products(
         conditions = []
         params = []
 
+        # --------------------------------
+        # Full-text search
+        # --------------------------------
         if query:
             conditions.append(
                 """
@@ -37,19 +39,64 @@ def search_products(
             )
             params.append(query)
 
+        # --------------------------------
+        # Brand filter
+        # --------------------------------
+        if brand:
+            conditions.append(
+                "LOWER(COALESCE(brand, '')) = LOWER(%s)"
+            )
+            params.append(brand)
+
+        # --------------------------------
+        # Category filter
+        # --------------------------------
+        if category:
+            conditions.append(
+                "LOWER(COALESCE(category, '')) = LOWER(%s)"
+            )
+            params.append(category)
+
+        # --------------------------------
+        # Maximum price
+        # --------------------------------
         if max_price is not None:
-            conditions.append("selling_price <= %s")
+            conditions.append(
+                "selling_price <= %s"
+            )
             params.append(max_price)
 
+        # --------------------------------
+        # Minimum price
+        # --------------------------------
+        if min_price is not None:
+            conditions.append(
+                "selling_price >= %s"
+            )
+            params.append(min_price)
+
+        # --------------------------------
+        # Minimum rating
+        # --------------------------------
         if min_rating is not None:
-            conditions.append("rating >= %s")
+            conditions.append(
+                "rating >= %s"
+            )
             params.append(min_rating)
 
+        # --------------------------------
+        # WHERE clause
+        # --------------------------------
         where_clause = ""
 
         if conditions:
-            where_clause = "WHERE " + " AND ".join(conditions)
+            where_clause = (
+                "WHERE " + " AND ".join(conditions)
+            )
 
+        # --------------------------------
+        # Ordering
+        # --------------------------------
         if query:
             order_clause = """
                 ORDER BY ts_rank(
@@ -62,13 +109,19 @@ def search_products(
                 rating DESC NULLS LAST,
                 selling_price ASC
             """
+
             params.append(query)
+
         else:
             order_clause = """
-                ORDER BY rating DESC NULLS LAST,
-                         selling_price ASC
+                ORDER BY
+                    rating DESC NULLS LAST,
+                    selling_price ASC
             """
 
+        # --------------------------------
+        # SQL
+        # --------------------------------
         sql = f"""
             SELECT
                 source_uniq_id,
@@ -96,10 +149,17 @@ def search_products(
         with conn.cursor() as cursor:
             cursor.execute(sql, params)
 
-            columns = [desc[0] for desc in cursor.description]
+            columns = [
+                desc[0]
+                for desc in cursor.description
+            ]
+
             rows = cursor.fetchall()
 
-        return [dict(zip(columns, row)) for row in rows]
+        return [
+            dict(zip(columns, row))
+            for row in rows
+        ]
 
     finally:
         conn.close()
