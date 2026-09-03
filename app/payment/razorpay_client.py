@@ -41,3 +41,28 @@ class RazorpayClient:
                 "payment_capture": 1,
             }
         )
+
+    def verify_payment_signature(
+    self,
+        razorpay_order_id,
+        razorpay_payment_id,
+        razorpay_signature,
+        ):
+        """
+        Verify the Razorpay payment signature.
+
+        Returns:
+            True if the signature is valid.
+            False if the signature is invalid.
+        """
+        try:
+            self.client.utility.verify_payment_signature(
+                {
+                    "razorpay_order_id": razorpay_order_id,
+                    "razorpay_payment_id": razorpay_payment_id,
+                    "razorpay_signature": razorpay_signature,
+                }
+            )
+            return True
+        except razorpay.errors.SignatureVerificationError:
+            return False

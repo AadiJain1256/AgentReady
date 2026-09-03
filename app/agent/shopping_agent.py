@@ -2,6 +2,7 @@ from app.agent.requirements_parser import parse_requirements
 from app.agent.product_discovery import discover_products
 from app.retrieval.selector import select_products
 from app.commerce.cart import Cart
+from app.retrieval.selector import select_products
 
 
 def shop(user_request: str, limit: int = 10):
@@ -54,3 +55,24 @@ def shop(user_request: str, limit: int = 10):
         "validation_results": selection["validation_results"],
         "cart": cart,
     }
+def retest_product(self, product, request):
+    """
+    Revalidate the repaired product using the existing
+    production selection/validation logic.
+    """
+
+    agent_result = shop(request, limit=1)
+
+    requirements = agent_result["requirements"]
+
+    selection = select_products(
+        [product],
+        requirements,
+    )
+
+    validation_results = selection["validation_results"]
+
+    return any(
+        item.get("validation", {}).get("valid") is True
+        for item in validation_results
+    )

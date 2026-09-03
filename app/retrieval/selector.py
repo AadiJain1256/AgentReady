@@ -1,7 +1,6 @@
 from app.agent.requirements import ProductRequirements
 from app.agent.constraint_validator import validate_products
 from app.retrieval.ranker import rank_products
-from app.agent.constraint_validator import validate_products
 
 def select_products(
         products,requirements: ProductRequirements

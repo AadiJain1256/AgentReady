@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from typing import List, Dict, Any
+from typing import List
 from uuid import uuid4
 
 
@@ -22,6 +22,7 @@ class Order:
     order_id: str = field(
         default_factory=lambda: str(uuid4())
     )
+    razorpay_order_id: str | None = None
 
     status: str = "CREATED"
 
@@ -53,3 +54,17 @@ class Order:
             )
 
         return cls(items=items)
+
+    def mark_paid(self):
+        """
+        Mark the order as paid.
+
+        This method should only be called after
+        successful backend payment verification.
+        """
+
+        if self.payment_status == "PAID":
+            return
+
+        self.payment_status = "PAID"
+        self.status = "PAID"
