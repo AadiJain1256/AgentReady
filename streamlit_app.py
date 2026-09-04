@@ -819,8 +819,8 @@ elif mode == "Merchant":
             # -------------------------------------------------
 
             journey = simulator.run(
-                "I want wireless headphones under ₹3000 "
-                "with rating above 4",
+                "I want shoes under ₹2000 "
+                 "with rating above 4",
                 limit=1,
                 inject_missing_selling_price=True,
             )
